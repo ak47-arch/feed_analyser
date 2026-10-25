@@ -1,0 +1,84 @@
+# Coarse stage (R1) — runs over every row.
+#
+# Post-intrinsic only: what the post is, not whether the owner should care.
+# Every choice list carries an explicit escape option ("other"); each choice
+# classifier carries a companion validity check, because a missing option can
+# produce a confident-looking wrong pick rather than a visible failure.
+version: v1
+model: "~typesafe/jev-latest"
+escalation_model: "deepseek/deepseek-v4-flash"
+
+questions:
+  - id: substance
+    kind: noul
+    instructions: >-
+      Does this post carry substantive content worth keeping in a knowledge
+      base, as opposed to noise, spam, or purely promotional material?
+    criteria:
+      "true": "Yes — substantive content"
+      "false": "No — noise, spam, or purely promotional"
+    escalation: {mode: band, low: 0.25, high: 0.75}
+
+  - id: form
+    kind: choice
+    instructions: "What form does this post take?"
+    criteria:
+      research: "A paper, study, or original research write-up"
+      release: "A product/library/version release announcement"
+      tutorial: "A tutorial, guide, or walkthrough"
+      field_report: "A first-hand account of doing, building, or deploying something"
+      opinion: "Commentary, argument, or prediction"
+      resource: "A link, list, or reference collection"
+      news: "Reporting on an event or announcement"
+      other: "Escape option — none of the above fits"
+    escalation: {mode: confidence, threshold: 0.7}
+
+  - id: fits_form_list
+    kind: noul
+    instructions: >-
+      Companion validity check for the form question: does this post genuinely
+      fit one of the named forms above (excluding "other")?
+    criteria:
+      "true": "Yes — a named form genuinely fits"
+      "false": "No — no named form fits; the list is missing a category"
+    escalation: {mode: band, low: 0.25, high: 0.75}
+
+  - id: domain
+    kind: choice
+    instructions: >-
+      Which broad domain does this post belong to? This starter list is a
+      placeholder — replace it with your own taxonomy.
+    criteria:
+      ai_agents: "LLM/agent systems, tooling, and autonomous workflows"
+      software: "Software engineering, tools, and infrastructure"
+      science: "Physics, biology, mathematics, and other natural sciences"
+      business_product: "Product, markets, company building, and economics"
+      security: "Application/infrastructure security and threat modelling"
+      society_policy: "Society, policy, governance, and culture"
+      health_survival: "Health, resilience, energy, and preparedness"
+      other: "Escape option — none of the named domains fits"
+    escalation: {mode: confidence, threshold: 0.7}
+
+  - id: fits_domain_list
+    kind: noul
+    instructions: >-
+      Companion validity check for the domain question: does this post
+      genuinely belong to one of the named domains above (excluding "other")?
+    criteria:
+      "true": "Yes — a named domain genuinely fits"
+      "false": "No — no named domain fits; the list is missing a category"
+    escalation: {mode: band, low: 0.25, high: 0.75}
+
+companion_checks:
+  - id: fits_form_list
+    binds_to: form
+    rule: >-
+      If form is a named value (not "other") and fits_form_list < 0.5, the
+      form label contradicts its own validity check: the model likely picked a
+      plausible-looking option because the right category is missing.
+  - id: fits_domain_list
+    binds_to: domain
+    rule: >-
+      If domain is a named value (not "other") and fits_domain_list < 0.5, the
+      domain label contradicts its own validity check: the list likely lacks
+      the right category.

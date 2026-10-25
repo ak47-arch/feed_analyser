@@ -1,0 +1,16 @@
+apiVersion: distil/v1
+id: default
+version: 1
+description: >-
+  Generic post-intrinsic profile shipped with the product. It labels what a
+  post is, not whether the owner cares: no policy or project questions belong
+  here. The domain list is a starter — replace it with your own taxonomy.
+
+stages:
+  - id: coarse
+    provider: jev
+    questions: questions/coarse.yaml
+  - id: value
+    provider: jev
+    when: {substance: [true]}
+    questions: questions/value.yaml

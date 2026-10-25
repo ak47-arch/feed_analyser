@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capture</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #0f1419;
+      --muted: #536471;
+      --border: #e1e8ed;
+      --accent: #1d9bf0;
+      --accent-dark: #1a8cd8;
+      --warn-bg: #fff7e6;
+      --warn-border: #ffd479;
+      --warn-text: #7a5b1f;
+      --err-bg: #fdeaea;
+      --err-border: #f4c7c7;
+      --err-text: #9d1c1c;
+      --ok-text: #1fa855;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 14px/1.45 system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .container { padding: 14px; }
+    h1 {
+      font-size: 16px;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); display: inline-block; }
+    .zoom {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 2px;
+    }
+    .zoom button {
+      border: none;
+      background: transparent;
+      color: var(--accent-dark);
+      font: 600 11px/1 system-ui, sans-serif;
+      padding: 4px 7px;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .zoom button:hover { background: #eef1f4; }
+    .zoom button:disabled { opacity: .4; cursor: default; }
+    .zoom button#zoom-pct { min-width: 44px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin: 0 0 12px;
+    }
+    legend {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin: 0 0 6px; }
+    .field { width: 100%; margin: 4px 0 8px; }
+    .url {
+      display: block;
+      word-break: break-all;
+      font-size: 12px;
+      color: var(--accent-dark);
+      background: #f7f9fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      resize: vertical;
+    }
+    textarea { min-height: 60px; }
+    input[type="text"]:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin: 8px 0;
+    }
+    .status { font-size: 12px; margin: 0 0 10px; }
+    .status.error { color: var(--err-text); background: var(--err-bg); border: 1px solid var(--err-border); border-radius: 6px; padding: 8px 10px; }
+    .status.ok { color: var(--ok-text); }
+    .status.pending { color: var(--muted); }
+    ul.links { margin: 0; padding: 0; list-style: none; }
+    ul.links li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 12px;
+      margin: 4px 0;
+      word-break: break-all;
+    }
+    ul.links input { margin-top: 2px; }
+    .actions { display: flex; gap: 8px; margin-top: 4px; }
+    button.primary {
+      flex: 1;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9999px;
+      padding: 9px 12px;
+      font: 600 14px/1 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-dark); }
+    button.primary:disabled { opacity: .6; cursor: default; }
+    button.ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 8px 12px;
+      font: 600 13px/1 system-ui, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.ghost:hover { border-color: var(--accent); }
+    button.ghost:disabled { opacity: .6; cursor: default; }
+    .agent-thread { margin: 0 0 8px; display: flex; flex-direction: column; gap: 8px; }
+    .agent-msg {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .agent-msg.user { background: #f7f9fa; color: var(--text); }
+    .agent-msg.assistant { background: #eef6ff; border-color: #cfe6fb; }
+    .agent-msg.tool {
+      background: #f4f6f8;
+      color: var(--muted);
+      font-size: 12px;
+      font-style: italic;
+      padding: 4px 8px;
+      border: none;
+    }
+    .agent-msg.error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+    }
+    .agent-msg.empty-response {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .agent-msg p { margin: 0 0 8px; }
+    .agent-msg p:first-of-type { margin-top: 0; }
+    .agent-msg p:last-of-type { margin-bottom: 0; }
+    .agent-msg ul, .agent-msg ol { margin: 0 0 8px; padding-left: 20px; }
+    .agent-msg ul:last-child, .agent-msg ol:last-child { margin-bottom: 0; }
+    .agent-msg h1, .agent-msg h2, .agent-msg h3, .agent-msg h4 { margin: 8px 0 4px; line-height: 1.3; }
+    .agent-msg h4 { font-size: 13px; }
+    .agent-msg code {
+      background: #eef1f4;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .agent-msg a { color: var(--accent-dark); }
+    .agent-msg pre, .agent-msg .md-code {
+      background: #f4f6f8;
+      padding: 6px 8px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      margin: 4px 0;
+      white-space: pre-wrap;
+    }
+    .agent-meta {
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(0,0,0,.08);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .reasoning {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafbfc;
+      padding: 6px 10px;
+    }
+    .reasoning summary {
+      font-size: 11px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    .reasoning .reasoning-body {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-style: italic;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .agent-input-row { display: flex; gap: 6px; }
+    .agent-input-row input { flex: 1; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .empty { color: var(--muted); font-size: 12px; font-style: italic; }
+    details { margin-top: 4px; }
+    summary { cursor: pointer; color: var(--accent-dark); font-size: 12px; }
+    .cnode {
+      border-bottom: 1px solid var(--border);
+      padding: 6px 4px;
+      margin: 2px 0;
+    }
+    .cnode .c-author { font-size: 12px; color: var(--accent-dark); font-weight: 600; }
+    .cnode .c-text { font-size: 13px; margin: 3px 0; word-break: break-word; white-space: pre-wrap; }
+    .cnode .c-url { display: block; font-size: 11px; color: var(--muted); word-break: break-all; }
+    .cnode ul { margin: 4px 0 0; padding: 0 0 0 14px; list-style: none; }
+    .cnode ul li { font-size: 11px; color: var(--accent-dark); word-break: break-all; margin: 2px 0; }
+    /* ---- Library mode (revival) ---- */
+    .mode-nav { display: flex; gap: 6px; margin-bottom: 12px; }
+    .mode-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9999px;
+      padding: 7px 10px;
+      font: 600 13px/1 system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .mode-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .mode-btn:hover:not(.active) { border-color: var(--accent); }
+    .lib-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+    .libtab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 8px;
+      font: 600 12px/1 system-ui, sans-serif;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .libtab:hover { background: #eef1f4; }
+    .libtab.active { background: #eef1f4; color: var(--text); }
+    .libtab.dashboard-tab { margin-left: auto; color: var(--accent-dark); }
+    .lib-list { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow-y: auto; margin-top: 8px; }
+    .lib-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .lib-card:hover { border-color: var(--accent); }
+    .lib-card .card-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lib-card .card-author { font-size: 12px; font-weight: 600; color: var(--accent-dark); }
+    .lib-card .card-time { font-size: 11px; color: var(--muted); margin-left: auto; }
+    .lib-card .card-text { font-size: 13px; margin-top: 4px; word-break: break-word; white-space: pre-wrap; }
+    .lib-card .card-links { margin: 4px 0 0; padding: 0; list-style: none; }
+    .lib-card .card-links li { font-size: 11px; color: var(--accent-dark); word-break: break-all; }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+      border-radius: 9999px;
+      padding: 2px 7px;
+      color: #fff;
+    }
+    .badge-capture { background: #1d9bf0; }
+    .badge-repost { background: #9850d1; }
+    .badge-legacy-import { background: #8a6d3b; }
+    .badge-intent { background: #0f7b6c; }
+    .lib-card .card-tldr { font-size: 12px; color: var(--text); font-style: italic; margin-top: 3px; word-break: break-word; }
+    .intent-filters { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+    .intent-chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 3px 8px;
+      font: 600 11px/1.2 system-ui, sans-serif;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .intent-chip:hover { border-color: var(--accent); color: var(--text); }
+    .intent-chip.active { background: #0f7b6c; border-color: #0f7b6c; color: #fff; }
+    .label-filters { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; }
+    .lv-toggle { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); cursor: pointer; }
+    .label-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .label-chip {
+      font-size: 10px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 2px 7px;
+      background: #eef1f4;
+      color: var(--muted);
+    }
+    .label-chip.label-domain { color: var(--accent-dark); }
+    .label-chip.label-lv { color: var(--text); }
+    .label-chip.label-worth { color: #0f7b6c; border-color: #0f7b6c; }
+    .label-chip.label-area { color: #8a6d3b; }
+    .label-chip-dim { opacity: .45; }
+    .curated-hint { background: #f2f7f6; border-left: 3px solid #0f7b6c; padding: 6px 8px; margin-bottom: 8px; }
+    .lib-pager { display: flex; gap: 8px; margin-top: 10px; }
+    .lib-pager .ghost { flex: 1; }
+    .lib-empty { color: var(--muted); font-size: 12px; font-style: italic; padding: 6px 2px; }
+    .creator-meta { font-size: 11px; color: var(--muted); margin-left: auto; }
+    .lists-btn { padding: 2px 8px; font-size: 11px; border-radius: 9999px; }
+    .list-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+    .list-chip-wrap { display: inline-flex; align-items: stretch; }
+    .list-chip {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 3px 8px;
+      font: 600 11px/1.2 system-ui, sans-serif;
+      border-radius: 9999px;
+      cursor: pointer;
+    }
+    .list-chip:hover { border-color: var(--accent); color: var(--text); }
+    .list-chip.active { background: var(--accent-dark, #0f7b6c); border-color: var(--accent-dark, #0f7b6c); color: #fff; }
+    .list-chip.menu { border-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 3px 6px; }
+    .list-chip-wrap > .list-chip:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .list-chip-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+    }
+    .list-chip-menu button { text-align: left; font-size: 11px; }
+    .people-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .lists-menu {
+      position: fixed;
+      z-index: 1000;
+      min-width: 200px;
+      max-height: 320px;
+      overflow: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    }
+    .lists-menu h4 { margin: 0 0 6px; font-size: 11px; color: var(--muted); }
+    .lists-menu label { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 2px; cursor: pointer; }
+    .lists-menu .lists-create { display: flex; gap: 4px; margin-top: 6px; }
+    .lists-menu .lists-create input { flex: 1; font-size: 12px; padding: 3px 6px; }
+    .lists-menu .lists-empty { color: var(--muted); font-size: 11px; font-style: italic; }
+    .lists-menu-error { font-size: 11px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>
+      <span class="dot"></span>Capture
+      <span class="zoom">
+        <button id="zoom-out" type="button" title="Zoom out (smaller text)" aria-label="Zoom out">A−</button>
+        <button id="zoom-pct" type="button" title="Click to reset to 100%" aria-label="Reset zoom">100%</button>
+        <button id="zoom-in" type="button" title="Zoom in (bigger text)" aria-label="Zoom in">A+</button>
+      </span>
+    </h1>
+
+    <nav class="mode-nav">
+      <button id="mode-capture" class="mode-btn active" type="button">Capture</button>
+      <button id="mode-library" class="mode-btn" type="button">Library</button>
+    </nav>
+
+    <div id="capture-view">
+    <div id="status" class="status pending">No pending capture. Hover a tweet on X and click <strong>Capture</strong>.</div>
+
+    <div id="content" style="display:none;">
+      <div id="curated-hint" class="hint curated-hint" style="display:none;"></div>
+      <fieldset>
+        <legend>Tweet</legend>
+        <div id="author" class="hint"></div>
+        <span id="tweet-url" class="url"></span>
+        <div id="scrape-warning" class="warn" style="display:none;">Could not auto-scrape tweet text.</div>
+        <label class="hint" for="tweet-text">Text</label>
+        <textarea id="tweet-text" placeholder="Tweet text…"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Links</legend>
+        <p class="hint">Uncheck any you don't want to keep.</p>
+        <ul id="links" class="links"></ul>
+      </fieldset>
+
+      <fieldset id="context-fieldset" style="display:none">
+        <legend id="context-legend">Context</legend>
+        <div id="context-tree"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Notes</legend>
+        <textarea id="notes" placeholder="Add your own context…"></textarea>
+      </fieldset>
+
+      <fieldset id="agent-fieldset">
+        <legend>Ask</legend>
+        <p class="hint">Ask the agent about this post before saving. It can read the urls inside it.</p>
+        <div id="agent-thread" class="agent-thread"></div>
+        <div id="agent-status" class="status pending" style="display:none;"></div>
+        <div class="agent-input-row">
+          <input type="text" id="agent-input" placeholder="e.g. summarise this post, what is the core claim?" autocomplete="off" />
+          <button id="agent-ask" class="ghost" type="button">Ask</button>
+          <button id="agent-abort" class="ghost" type="button" style="display:none;">Stop</button>
+        </div>
+        <div id="agent-unavailable" class="warn" style="display:none;">Agent unavailable — start the agent service (or set <code>OPENROUTER_API_KEY</code>) to use Ask. You can still save.</div>
+      </fieldset>
+
+      <div class="actions">
+        <button id="save" class="primary" type="button">Save</button>
+      </div>
+    </div>
+    </div>
+
+    <div id="library-view" style="display:none;">
+      <div class="lib-tabs">
+        <button type="button" class="libtab active" data-libtab="timeline">Timeline</button>
+        <button type="button" class="libtab" data-libtab="people">People</button>
+        <button type="button" class="libtab" data-libtab="ingest">Ingest reposts</button>
+        <button type="button" id="open-dashboard" class="libtab dashboard-tab" title="Open the labelled-library dashboard">Dashboard ↗</button>
+      </div>
+
+      <div id="lib-timeline">
+        <input type="text" id="lib-search" placeholder="Search the knowledge base…" autocomplete="off" />
+        <div id="lib-intent-filters" class="intent-filters"></div>
+        <div id="lib-domain-filters" class="intent-filters"></div>
+        <div id="lib-timeline-list" class="lib-list"></div>
+        <div class="lib-pager">
+          <button id="lib-prev" class="ghost" type="button">‹ Newer</button>
+          <button id="lib-next" class="ghost" type="button">Older ›</button>
+        </div>
+      </div>
+
+      <div id="lib-people" style="display:none;">
+        <input type="text" id="people-search" placeholder="Search people…" autocomplete="off" />
+        <div id="people-list-chips" class="list-chips"></div>
+        <div id="people-list-error" class="warn" style="display:none;"></div>
+        <div id="lib-people-list" class="lib-list"></div>
+      </div>
+
+      <div id="lib-people-detail" style="display:none;">
+        <button id="people-back" class="ghost" type="button">← Back</button>
+        <div class="people-detail-head">
+          <p id="people-detail-title" class="hint"></p>
+          <div id="people-detail-lists"></div>
+        </div>
+        <input type="text" id="people-detail-search" placeholder="Search this person's posts…" autocomplete="off" />
+        <div id="lib-people-posts" class="lib-list"></div>
+      </div>
+
+      <div id="lib-ingest" style="display:none;">
+        <p class="hint">Open x.com's <em>reposts</em> page, then run the ingest. <strong>Ingest all (auto-scroll)</strong> walks the whole page from the top, posting every batch to the server as it goes — press Stop any time, progress is already saved.</p>
+        <button id="ingest-run" class="primary" type="button">Ingest visible reposts</button>
+        <button id="ingest-all" class="primary" type="button">Ingest all (auto-scroll)</button>
+        <button id="ingest-stop" type="button" style="display:none;">Stop</button>
+        <div id="ingest-status" class="status pending" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="agent-client.js"></script>
+  <script src="label-chips.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

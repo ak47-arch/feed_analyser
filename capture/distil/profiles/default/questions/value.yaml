@@ -1,0 +1,41 @@
+# Value stage (R3) — routed to rows whose coarse `substance` answer is true.
+#
+# Post-intrinsic use facts: how much it teaches, what it offers, and whether
+# something in it is worth fetching in full.
+version: v1
+model: "~typesafe/jev-latest"
+escalation_model: "deepseek/deepseek-v4-flash"
+
+questions:
+  - id: learning_value
+    kind: score
+    instructions: "How much would the owner learn from this post, on a 0-4 anchored scale?"
+    criteria:
+      "0": "No durable learning — noise or purely promotional"
+      "1": "A passing fact or link, little depth"
+      "2": "A useful idea, example, or technique worth noting"
+      "3": "A substantial lesson, method, or dataset worth studying"
+      "4": "A foundational/skill-changing resource worth rereading"
+    escalation: {mode: none}
+
+  - id: what_it_offers
+    kind: choice
+    instructions: "What does this post mainly offer the owner?"
+    criteria:
+      to_use: "A tool, library, or technique to use directly"
+      to_study: "Something to study or learn from in depth"
+      to_reference: "Something to keep as a reference or citation"
+      trend: "A signal about where a field or market is heading"
+      material: "Raw material or inspiration for later work"
+      other: "Escape option — none of the above fits"
+    escalation: {mode: confidence, threshold: 0.7}
+
+  - id: reference_worth_fetching
+    kind: noul
+    instructions: >-
+      Does this post reference something (a link, paper, repo, tool) worth
+      fetching and reading in full?
+    criteria:
+      "true": "Yes — at least one referenced thing is worth fetching"
+      "false": "No — nothing referenced warrants a fetch"
+    escalation: {mode: band, low: 0.25, high: 0.75}

@@ -1,0 +1,46 @@
+# Python
+.venv/
+venv2/
+__pycache__/
+*.pyc
+.pytest_cache/
+env/
+venv/
+
+# Node
+node_modules/
+.npm/
+dist/
+build/
+
+# IDEs
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Sensitive Files
+*cookies*
+
+# Archive ignores (old project artifacts)
+archive/backend/data.db
+archive/backend/raw_data/
+archive/backend/archive/
+archive/
+
+# Capture
+capture/extension/node_modules/
+capture/extension/dist/
+capture/extension/.output/
+capture/server/data/*
+
+# Capture data (gitignored — collected artefacts + agent evidence)
+capture/server/data/artefacts.jsonl
+capture/server/data/sessions/
+capture/server/data/index.db
+.venv/
+
+# OS
+.DS_Store
+Thumbs.db

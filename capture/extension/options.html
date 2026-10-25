@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capture options</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+      color: #0f1419;
+    }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    fieldset { border: 1px solid #e1e8ed; border-radius: 8px; padding: 12px 14px; max-width: 360px; }
+    legend { padding: 0 6px; color: #536471; }
+    label { display: block; padding: 6px 0; cursor: pointer; }
+    input { margin-right: 8px; }
+    .hint { color: #536471; margin-top: 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Capture</h1>
+  <fieldset>
+    <legend>Open tweets in:</legend>
+    <label><input type="radio" name="tweetOpenMode" value="same-tab" /> Same tab</label>
+    <label><input type="radio" name="tweetOpenMode" value="new-tab" /> New tab</label>
+  </fieldset>
+  <p class="hint">Takes effect on the next card click — no reload needed.</p>
+  <script src="open-mode.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
